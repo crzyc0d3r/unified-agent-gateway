@@ -1,0 +1,13 @@
+# OPTIONAL framework integrations.
+#
+# The core gateway, the built-in demo agent, and the test-suite do NOT need any
+# of these. Install any subset to have that framework's example agent registered
+# automatically and served through the SAME unified API. Most require an LLM
+# provider key (e.g. OPENAI_API_KEY / ANTHROPIC_API_KEY) at runtime.
+#
+#   pip install -r requirements-frameworks.txt      # all of them
+#   pip install langgraph                            # or just one
+
+crewai>=0.30          # https://github.com/crewAIInc/crewAI
+langgraph>=0.2        # https://github.com/langchain-ai/langgraph
+strands-agents>=0.1   # https://github.com/strands-agents/sdk-python
