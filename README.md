@@ -1,10 +1,8 @@
-# Unified Agent Gateway
+# Unified agent gateway
 
-**One API contract over agents built in any framework.** Build your agent however
-you like (LangGraph, CrewAI, Strands, or plain Python), wrap it in a thin
-adapter, register it, and every agent becomes reachable through the *same*
-invocation endpoint, the *same* request/response payload, the *same* streaming
-format, and the *same* memory + observability model.
+Serve LangGraph, CrewAI, Strands and plain Python agents through one API. Each adapter uses the same invocation endpoint, payload format, streaming protocol, memory and observability interfaces.
+
+[Run the project](#run-it) · [Code map](#code-map)
 
 ## Why
 
@@ -107,43 +105,20 @@ unified-agent-gateway/
 
 | File | Responsibility |
 | --- | --- |
-| `gateway/models.py` | Defines the single request/response/streaming/task schema shared by every agent. |
-| `gateway/base.py` | `BaseAgentAdapter` — the contract a framework integration implements (`run`, optional `stream`). |
-| `gateway/registry.py` | Maps `agent_id` → adapter; the API routes and `/agents` discovery read from it. |
-| `gateway/memory.py` | Per-`(user_id, session_id)` conversation memory with isolation between sessions. |
-| `gateway/observability.py` | Records one trace per invocation and logs a structured line. |
-| `gateway/streaming.py` | Serializes `Event`s into the unified SSE wire format. |
-| `gateway/app.py` | FastAPI routes; orchestrates build-task → run/stream → persist memory → trace → respond. |
-| `gateway/adapters/__init__.py` | Registers the built-in demo always, and each framework adapter only if its package imports. |
-| `gateway/adapters/demo_agent.py` | Zero-dependency reference agent proving streaming + tools + memory end to end. |
+| [`gateway/models.py`](gateway/models.py) | Defines the single request/response/streaming/task schema shared by every agent. |
+| [`gateway/base.py`](gateway/base.py) | `BaseAgentAdapter` — the contract a framework integration implements (`run`, optional `stream`). |
+| [`gateway/registry.py`](gateway/registry.py) | Maps `agent_id` → adapter; the API routes and `/agents` discovery read from it. |
+| [`gateway/memory.py`](gateway/memory.py) | Per-`(user_id, session_id)` conversation memory with isolation between sessions. |
+| [`gateway/observability.py`](gateway/observability.py) | Records one trace per invocation and logs a structured line. |
+| [`gateway/streaming.py`](gateway/streaming.py) | Serializes `Event`s into the unified SSE wire format. |
+| [`gateway/app.py`](gateway/app.py) | FastAPI routes; orchestrates build-task → run/stream → persist memory → trace → respond. |
+| [`gateway/adapters/__init__.py`](gateway/adapters/__init__.py) | Registers the built-in demo always, and each framework adapter only if its package imports. |
+| [`gateway/adapters/demo_agent.py`](gateway/adapters/demo_agent.py) | Zero-dependency reference agent proving streaming + tools + memory end to end. |
 | `gateway/adapters/*_adapter.py` | Optional, dependency-guarded CrewAI / LangGraph / Strands integrations. |
 
 ## Architecture / data flow
 
-```mermaid
-flowchart TD
-    FE["Frontend / caller<br/>(one endpoint, one payload)"]
-    subgraph GW["FastAPI gateway (gateway/app.py)"]
-        R["AgentRegistry<br/>route by agent_id"]
-        M["SessionMemory<br/>(user_id, session_id)"]
-        T["Tracer<br/>latency / tokens / tools"]
-    end
-    subgraph AD["Adapters (BaseAgentAdapter)"]
-        D["demo (builtin, zero-dep)"]
-        C["crewai-demo (optional)"]
-        L["langgraph-demo (optional)"]
-        S["strands-demo (optional)"]
-    end
-
-    FE -->|"POST /agents/{id}/invoke(/stream)"| GW
-    GW --> R
-    R --> AD
-    M -->|"load history"| GW
-    AD -->|"Task: result, tokens, used_tools"| GW
-    GW -->|"append turn"| M
-    GW --> T
-    GW -->|"InvokeResponse or SSE stream"| FE
-```
+![Unified agent gateway · Architecture and data flow](docs/architecture.svg)
 
 Per request the gateway: builds a `Task` from the request plus loaded memory →
 calls the adapter's `run` (or iterates `stream`) → persists the turn to memory →
